@@ -1,36 +1,45 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 资产管理系统（Next.js）
 
-## Getting Started
+多用户基金和银行理财管理网站，使用 Next.js、OpenNext、Cloudflare Workers 和 D1。访问 [线上登录页](https://next-jj.xujiong520.workers.dev/login) 注册账号。每个账号从空持仓开始。
 
-First, run the development server:
+## 快速开始
 
 ```bash
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+打开 http://localhost:6688
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 功能
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| 路由 | 说明 |
+|------|------|
+| `/` | 收益统计、持仓表、走势图 |
+| `/analysis` | 配比偏离、盈亏贡献、提醒 |
+| `/assistant` | AI 助手（可配置 `AI_API_KEY`） |
+| `/settings` | 自选基金 / 银行理财 |
 
-## Learn More
+## 文档
 
-To learn more about Next.js, take a look at the following resources:
+当前运行和发布方式见 [Cloudflare 部署文档](docs/06-部署文档.md)。其余设计文档记录早期单用户版本。
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| 文档 | 路径 |
+|------|------|
+| PRD | [docs/01-PRD.md](docs/01-PRD.md) |
+| 数据库设计 | [docs/02-数据库设计.md](docs/02-数据库设计.md) |
+| 接口文档 | [docs/03-接口文档.md](docs/03-接口文档.md) |
+| 缓存设计 | [docs/04-缓存设计.md](docs/04-缓存设计.md) |
+| 开发指南 | [docs/05-开发指南.md](docs/05-开发指南.md) |
+| 部署文档 | [docs/06-部署文档.md](docs/06-部署文档.md) |
+| 迭代设计 | [docs/07-迭代设计.md](docs/07-迭代设计.md) |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## 技术栈
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **框架**：Next.js App Router（`src/app`）
+- **UI**：shadcn/ui、Tailwind CSS v4
+- **图标**：Lucide React（SVG）
+- **动效**：Framer Motion（侧栏 Logo）
+- **状态**：Zustand（UI / 设置抽屉）
+- **请求**：`src/lib/http/client.ts` + React Query
+- **存储**：Cloudflare D1，按用户 ID 隔离。

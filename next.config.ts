@@ -1,9 +1,19 @@
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  output: "standalone",
+  outputFileTracingExcludes: { "/*": ["./data/**/*", "./.env*", "./.wrangler/**/*"] },
+  poweredByHeader: false,
+  async headers() {
+    return [{ source: "/(.*)", headers: [
+      { key: "X-Content-Type-Options", value: "nosniff" },
+      { key: "X-Frame-Options", value: "DENY" },
+      { key: "Referrer-Policy", value: "same-origin" },
+      { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+    ] }];
+  },
   reactCompiler: true,
   turbopack: {
     rules: {
@@ -15,4 +25,5 @@ const nextConfig: NextConfig = {
   },
 };
 
+if (process.env.NODE_ENV === "development") initOpenNextCloudflareForDev({remoteBindings:false});
 export default nextConfig;

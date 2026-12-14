@@ -1,0 +1,46 @@
+import assert from "node:assert/strict";
+const base = process.env.TEST_URL || "http://localhost:6699";
+if (!["localhost", "127.0.0.1"].includes(new URL(base).hostname)) throw new Error("仅限本地测试");
+const suffix = Date.now();
+async function call(path, { method = "GET", body, cookie, origin = base } = {}) {
+  const response = await fetch(base + path, { method, redirect: "manual", headers: { ...(cookie ? { cookie } : {}), ...(method !== "GET" ? { origin, "content-type": "application/json" } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const text = await response.text();
+  let json; try { json = JSON.parse(text); } catch { json = null; }
+  return { response, json, cookie: response.headers.get("set-cookie")?.split(";")[0], text };
+}
+assert.equal((await call("/api/health")).response.status, 200);
+assert.equal((await call("/api/v1/watchlist")).response.status, 401);
+assert.equal((await call("/")).response.status, 307);
+const userA = { email: "smoke-a-" + suffix + "@example.com", password: "Test-password-9472", name: "测试甲" };
+const userB = { ...userA, email: "smoke-b-" + suffix + "@example.com", name: "测试乙" };
+const a = await call("/api/auth/register", { method: "POST", body: userA });
+assert.equal(a.response.status, 200, a.text);
+assert.ok(a.cookie);
+assert.match(a.response.headers.get("set-cookie"), /HttpOnly/i);
+const b = await call("/api/auth/register", { method: "POST", body: userB });
+assert.equal(b.response.status, 200, b.text);
+assert.deepEqual((await call("/api/v1/watchlist", { cookie: a.cookie })).json.data, []);
+const holdings = [{ code: "000001", name: "甲的基金", shares: 100, cost_nav: 1, fixed_nav: 1.1 }, { code: "BANK-A", name: "甲的理财", shares: 1000, cost_nav: 1, fixed_nav: 1.02, kind: "bank_wm" }];
+assert.equal((await call("/api/v1/watchlist", { method: "PUT", cookie: a.cookie, body: holdings })).response.status, 200);
+assert.deepEqual((await call("/api/v1/watchlist", { cookie: b.cookie })).json.data, []);
+const portfolioA = await call("/api/v1/portfolio", { cookie: a.cookie });
+assert.equal(portfolioA.json.data.totals.总市值, 1130);
+assert.equal(portfolioA.json.data.items.length, 2);
+const settings = (await call("/api/v1/analysis/config",{cookie:a.cookie})).json.data;
+settings.target_allocation={基金:65,银行理财:35};
+assert.equal((await call("/api/v1/analysis/config",{method:"PUT",body:settings,cookie:a.cookie})).response.status,200);
+assert.equal((await call("/api/v1/analysis/config",{cookie:b.cookie})).json.data.target_allocation.基金,75);
+assert.equal((await call("/api/v1/watchlist",{method:"PUT",body:holdings.slice(1),cookie:a.cookie})).response.status,200);
+assert.equal((await call("/api/v1/portfolio",{cookie:a.cookie})).json.data.totals.总市值,1020);
+const portfolioB = await call("/api/v1/portfolio", { cookie: b.cookie });
+assert.equal(portfolioB.json.data.items.length, 0);
+assert.equal((await call("/api/v1/snapshots", { cookie: b.cookie })).json.data.length, 0);
+assert.equal((await call("/api/v1/snapshots", { cookie: a.cookie })).json.data.length, 1);
+assert.equal((await call("/api/v1/watchlist", { method: "PUT", cookie: a.cookie, body: [...holdings, holdings[0]] })).response.status, 400);
+assert.equal((await call("/api/v1/watchlist", { method: "PUT", cookie: a.cookie, body: [], origin: "https://attacker.example" })).response.status, 403);
+assert.equal((await call("/api/auth/login", { method: "POST", body: { ...userA, password: "wrong-password" } })).response.status, 401);
+assert.equal((await call("/api/auth/login", { method: "POST", body: userA })).response.status, 200);
+for (const path of ["/", "/settings", "/analysis", "/assistant"]) assert.equal((await call(path, { cookie: a.cookie })).response.status, 200, path);
+assert.equal((await call("/api/auth/logout", { method: "POST", cookie: a.cookie })).response.status, 200);
+assert.equal((await call("/api/v1/watchlist", { cookie: a.cookie })).response.status, 401);
+console.log("PASS: registration, login, logout, session revocation, tenant storage/cache/snapshot isolation, CRUD validation, CSRF, and all main pages");

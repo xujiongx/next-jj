@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "next-jj",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-06-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "next-jj" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "next-jj-assets", "database_id": "48ad56d3-79f4-4d38-91d3-1126d76dad7c" }],
+  "vars": { "ALLOW_REGISTRATION": "true", "FUND_NAV_SOURCE": "eastmoney" }
+}
