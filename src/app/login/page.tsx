@@ -25,7 +25,7 @@ export default function LoginPage() {
     } catch (e) { setError(e instanceof Error ? e.message : "暂时无法登录，请重试"); setPending(false); }
   }
   return (
-    <main className="flex min-h-screen bg-[#f5f7fb]">
+    <main className="flex min-h-dvh bg-[#f5f7fb]">
       <section className="hidden w-[48%] flex-col justify-between bg-slate-950 p-12 text-white lg:flex">
         <div className="flex items-center gap-3 text-lg font-semibold"><Wallet className="text-sky-400" /> 资产管理</div>
         <div className="max-w-md space-y-6">
@@ -35,7 +35,7 @@ export default function LoginPage() {
         </div>
         <p className="flex items-center gap-2 text-sm text-slate-400"><ShieldCheck size={18} /> 独立账户 · 私有持仓 · 安全访问</p>
       </section>
-      <section className="flex flex-1 items-center justify-center px-6 py-12">
+      <section className="flex flex-1 items-center justify-center px-6 py-6 sm:py-12">
         <div className="w-full max-w-sm">
           <div className="mb-10 flex items-center gap-2 font-semibold lg:hidden"><Wallet className="text-sky-600" /> 资产管理</div>
           <h2 className="text-3xl font-semibold tracking-tight">{register ? "创建你的账户" : "欢迎回来"}</h2>

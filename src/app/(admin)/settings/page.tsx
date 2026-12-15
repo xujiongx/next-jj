@@ -235,7 +235,7 @@ function Section({
         <p className="text-sm text-muted-foreground">加载中…</p>
       ) : (
         <div className="overflow-hidden rounded-2xl border border-[var(--admin-line)] bg-white">
-          <Table>
+          <Table className="max-sm:block max-sm:[&_tbody]:block max-sm:[&_td]:whitespace-normal max-sm:[&_td]:[overflow-wrap:anywhere]">
             <TableHeader className="max-sm:hidden">
               <TableRow>
                 <TableHead>代码</TableHead>
@@ -262,7 +262,7 @@ function Section({
                   key={r.code}
                 >
                   <TableCell>{r.code}</TableCell>
-                  <TableCell className="max-w-[200px] truncate">
+                  <TableCell className="sm:max-w-[200px] sm:truncate">
                     {r.name}
                   </TableCell>
                   <TableCell className="text-right tabular-nums">

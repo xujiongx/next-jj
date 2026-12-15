@@ -321,7 +321,7 @@ function Conversation({
             setModel(undefined);
           }}
         >
-          <SelectTrigger className="w-[160px]">
+          <SelectTrigger className="max-sm:w-full sm:w-[160px]">
             <SelectValue placeholder="节点" />
           </SelectTrigger>
           <SelectContent>
@@ -334,7 +334,7 @@ function Conversation({
           </SelectContent>
         </Select>
         <Select value={activeModel} onValueChange={(v) => v && setModel(v)}>
-          <SelectTrigger className="w-[180px]">
+          <SelectTrigger className="max-sm:w-full sm:w-[180px]">
             <SelectValue placeholder="模型" />
           </SelectTrigger>
           <SelectContent>
@@ -369,7 +369,7 @@ function Conversation({
         <CardContent
           ref={scrollRef}
           onScroll={onMessagesScroll}
-          className="max-h-[min(52vh,480px)] min-h-[240px] space-y-3 overflow-y-auto overscroll-contain"
+          className="[overflow-wrap:anywhere] max-h-[min(52dvh,480px)] min-h-32 sm:min-h-[240px] space-y-3 overflow-y-auto overscroll-contain"
         >
           {history.length === 0 ? (
             <p className="text-sm text-muted-foreground">

@@ -160,7 +160,7 @@ export default function MarketPage() {
         </div>
       )}
       <section className="overflow-hidden rounded-2xl border bg-white">
-        <div className="flex items-center justify-between gap-2 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 p-3 sm:p-5">
           <h2 className="font-semibold">我的持仓 · 今日预估</h2>
           <Link
             className="text-sm text-sky-700 hover:underline"
@@ -208,8 +208,8 @@ export default function MarketPage() {
                   ) : null}
                 </div>
               </div>
-              <div className="p-5 text-sm">
-                <div className="mb-2 grid grid-cols-[1fr_70px_92px] text-xs text-slate-500">
+              <div className="p-3 sm:p-5 text-sm">
+                <div className="mb-2 grid grid-cols-[minmax(0,1fr)_64px_88px] sm:grid-cols-[1fr_70px_92px] [overflow-wrap:anywhere] text-xs text-slate-500">
                   <span>基金 / 估算依据</span>
                   <span className="text-right">涨跌幅</span>
                   <span className="text-right">影响（元）</span>
@@ -217,7 +217,7 @@ export default function MarketPage() {
                 {impact.rows.map((r) => (
                   <div
                     key={r.item.code}
-                    className="grid grid-cols-[1fr_70px_92px] items-center border-t py-3"
+                    className="grid grid-cols-[minmax(0,1fr)_64px_88px] sm:grid-cols-[1fr_70px_92px] [overflow-wrap:anywhere] items-center border-t py-3"
                   >
                     <div className="min-w-0">
                       <p className="break-words font-medium">{r.item.name}</p>

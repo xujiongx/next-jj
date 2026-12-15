@@ -78,7 +78,7 @@ export function WatchlistSheet({
         }
       }}
     >
-      <SheetContent className="overflow-y-auto px-5 sm:max-w-md">
+      <SheetContent className="max-sm:data-[side=right]:w-full overflow-y-auto px-5 sm:max-w-md">
         <SheetHeader>
           <SheetTitle>{isBank ? "银行理财" : "基金"}自选</SheetTitle>
         </SheetHeader>

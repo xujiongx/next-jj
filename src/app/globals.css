@@ -137,3 +137,18 @@
     @apply font-sans;
   }
 }
+@media (width < 48rem) {
+  html { scroll-padding-block: 4rem calc(6rem + env(safe-area-inset-bottom)); }
+  body { padding-top: env(safe-area-inset-top); }
+  body > div header.sticky { top: env(safe-area-inset-top); }
+  :is(input:not([type=hidden]), textarea, select) { font-size: 16px; min-height: 44px; min-width: 0; }
+  [data-slot=button], [data-slot=select-trigger] { min-height: 42px; min-width: 40px; }
+  [data-slot=card], [data-slot=dialog-content] { min-width: 0; overflow-wrap: anywhere; }
+  [data-slot=sheet-content] { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+  .mobile-records, .mobile-records tbody { display: block; }
+  .mobile-records thead { display: none; }
+  .mobile-records tr { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; padding: 12px 0; }
+  .mobile-records td { white-space: normal; padding: 0; text-align: left; overflow-wrap: anywhere; }
+  .mobile-records td:first-child { grid-column: 1/-1; font-weight: 600; }
+  .mobile-records td:not(:first-child)::before { content: attr(data-label); display: block; font-size: 12px; color: #64748b; }
+}

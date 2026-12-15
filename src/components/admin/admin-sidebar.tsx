@@ -14,8 +14,8 @@ export function AdminSidebar() {
   return (
     <aside
       className={cn(
-        "fixed inset-y-0 left-0 z-30 flex flex-col border-r border-white/10 bg-[var(--admin-sidebar)] text-gray-200 transition-[width] duration-200",
-        collapsed ? "hidden w-[68px] md:flex" : "w-44",
+        "fixed inset-y-0 left-0 z-30 hidden md:flex flex-col border-r border-white/10 bg-[var(--admin-sidebar)] text-gray-200 transition-[width] duration-200",
+        collapsed ? "w-[68px]" : "w-44",
       )}
     >
       <div className="flex h-14 items-center gap-2 border-b border-white/10 px-3">
@@ -39,7 +39,7 @@ export function AdminSidebar() {
               href={item.path}
               title={item.label}
               aria-current={active ? "page" : undefined}
-              onClick={() => { if (window.innerWidth < 768) useUiStore.setState({ sidebarCollapsed: true }); }}
+
               className={cn(
                 "flex items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] transition-colors",
                 active

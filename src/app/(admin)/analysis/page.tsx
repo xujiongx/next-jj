@@ -99,7 +99,7 @@ export default function AnalysisPage() {
             <CardTitle>近期总资产快照</CardTitle>
           </CardHeader>
           <CardContent className="overflow-x-auto">
-            <Table>
+            <Table className="mobile-records">
               <TableHeader>
                 <TableRow>
                   <TableHead>日期</TableHead>
@@ -112,18 +112,18 @@ export default function AnalysisPage() {
               <TableBody>
                 {snapshots.slice(-8).reverse().map((s) => (
                   <TableRow key={s.date}>
-                    <TableCell>{s.date}</TableCell>
-                    <TableCell className="text-right tabular-nums">
+                    <TableCell data-label="日期">{s.date}</TableCell>
+                    <TableCell data-label="总资产" className="text-right tabular-nums">
                       {s.total_market.toLocaleString("zh-CN")}
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">
+                    <TableCell data-label="基金" className="text-right tabular-nums">
                       {s.fund_market.toLocaleString("zh-CN")}
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">
+                    <TableCell data-label="理财" className="text-right tabular-nums">
                       {s.bank_market.toLocaleString("zh-CN")}
                     </TableCell>
-                    <TableCell className="text-muted-foreground text-xs">
-                      {s.source ?? "live"}
+                    <TableCell data-label="来源" className="text-muted-foreground text-xs">
+                      {s.source === "estimated" ? "模拟" : "实录"}
                     </TableCell>
                   </TableRow>
                 ))}
@@ -133,7 +133,7 @@ export default function AnalysisPage() {
         </Card>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-2 sm:gap-4">
         {data.breakdown.map((b) => (
           <StatCard
             key={b.类目}
@@ -149,7 +149,7 @@ export default function AnalysisPage() {
           <CardTitle>目标配比偏离</CardTitle>
         </CardHeader>
         <CardContent className="overflow-x-auto">
-          <Table>
+          <Table className="mobile-records">
             <TableHeader>
               <TableRow>
                 <TableHead>类目</TableHead>
@@ -162,13 +162,13 @@ export default function AnalysisPage() {
             <TableBody>
               {data.gap.map((g) => (
                 <TableRow key={g.类目}>
-                  <TableCell>{g.类目}</TableCell>
-                  <TableCell className="text-right">{g.当前占比}%</TableCell>
-                  <TableCell className="text-right">{g.目标占比}%</TableCell>
-                  <TableCell className="text-right">
+                  <TableCell data-label="类目">{g.类目}</TableCell>
+                  <TableCell data-label="当前" className="text-right">{g.当前占比}%</TableCell>
+                  <TableCell data-label="目标" className="text-right">{g.目标占比}%</TableCell>
+                  <TableCell data-label="偏离" className="text-right">
                     <PnlText value={g.偏离百分点} suffix=" pt" />
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
+                  <TableCell data-label="建议调整" className="text-right tabular-nums">
                     {g.建议调整金额.toLocaleString("zh-CN")}
                   </TableCell>
                 </TableRow>

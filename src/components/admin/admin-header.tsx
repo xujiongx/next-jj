@@ -18,10 +18,10 @@ export function AdminHeader() {
   const collapsed = useUiStore((s) => s.sidebarCollapsed);
   const toggleSidebar = useUiStore((s) => s.toggleSidebar);
   return (
-    <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-[var(--admin-line)] bg-white/85 px-4 backdrop-blur-xl supports-[backdrop-filter]:bg-white/70">
+    <header className="sticky top-0 z-20 flex h-12 md:h-14 items-center gap-3 border-b border-[var(--admin-line)] bg-white/85 px-4 backdrop-blur-xl supports-[backdrop-filter]:bg-white/70">
       <Button
         variant="ghost"
-        size="icon-sm"
+        size="icon-sm" className="hidden md:inline-flex"
         aria-expanded={!collapsed}
         onClick={toggleSidebar}
         aria-label="切换侧栏"
@@ -32,8 +32,8 @@ export function AdminHeader() {
         <span className="text-sm font-medium text-[var(--admin-muted)]">
           资产管理系统
         </span>
-        <span className="hidden text-[var(--admin-line)] sm:inline">/</span>
-        <span className="text-sm font-semibold text-[var(--admin-text)]">
+        <span className="hidden text-[var(--admin-line)] md:inline">/</span>
+        <span className="hidden md:inline text-sm font-semibold text-[var(--admin-text)]">
           {title}
         </span>
       </div>

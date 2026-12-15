@@ -33,7 +33,7 @@ export default function StatsPage() {
     return (
       <div className="space-y-4">
         <Skeleton className="h-10 w-48" />
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-2 grid-cols-2 md:gap-4 lg:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
             <Skeleton key={i} className="h-28 rounded-2xl" />
           ))}
@@ -47,12 +47,12 @@ export default function StatsPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="space-y-4 md:space-y-6">
+      <div className="flex items-center justify-between gap-2">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">收益统计</h1>
-          <p className="text-sm text-muted-foreground">
-            汇总基金与银行理财持仓；基金净值来自东方财富，缓存 1 小时
+          <p className="hidden md:block text-sm text-muted-foreground">
+            汇总基金与银行理财持仓；基金净值来自东方财富，以公布的净值日期为准
           </p>
         </div>
         <Button
@@ -91,13 +91,13 @@ export default function StatsPage() {
       ) : null}
       <Card className="rounded-2xl border-[var(--admin-line)] bg-[var(--admin-card)]">
         <CardHeader>
-          <CardTitle className="text-base text-[var(--admin-muted)]">总资产</CardTitle>
+          <CardTitle className="text-base text-[var(--admin-muted)]">持仓市值</CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-4xl font-semibold tabular-nums">
+          <p className="text-3xl [overflow-wrap:anywhere] sm:text-4xl font-semibold tabular-nums">
             {data.totals.总市值 == null ? "—" : "¥" + data.totals.总市值.toLocaleString("zh-CN", { minimumFractionDigits: 2 })}
           </p>
-          <p className="mt-2 text-sm">
+          <p className="mt-2 flex flex-wrap items-center gap-x-1 text-sm">
             浮动盈亏{" "}
             <PnlText value={data.totals.浮动盈亏} />
             <span className="mx-2 text-muted-foreground">·</span>
@@ -106,7 +106,7 @@ export default function StatsPage() {
         </CardContent>
       </Card>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-2 grid-cols-2 md:gap-4 lg:grid-cols-4">
         <StatCard
           title="基金市值"
           value={`¥${data.fundTotals.总市值?.toLocaleString("zh-CN") ?? "—"}`}
@@ -120,7 +120,7 @@ export default function StatsPage() {
           value={`¥${data.totals.总成本?.toLocaleString("zh-CN") ?? "—"}`}
         />
         <StatCard
-          title="组合收益率"
+          title="持仓浮动收益率"
           value={<PnlText value={data.totals.收益率} suffix="%" />}
         />
       </div>

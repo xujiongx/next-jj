@@ -34,10 +34,10 @@ export function WatchlistImport({
       <CardHeader>
         <CardTitle className="text-base">导入持仓</CardTitle>
         <CardDescription>
-          自选保存在当前登录账号下（D1），不会自动读取仓库里的 data/watchlist.json。
+          导入会替换当前账号的持仓，请先核对文件。
         </CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-wrap gap-2">
+      <CardContent className="flex flex-wrap gap-2 max-sm:[&_button]:flex-1">
         <Button
           variant="outline"
           size="sm"
@@ -57,7 +57,7 @@ export function WatchlistImport({
             }
           }}
         >
-          导入仓库示例（你的 jjcode 清单）
+          导入示例
         </Button>
         <Button
           variant="outline"
@@ -66,7 +66,7 @@ export function WatchlistImport({
           onClick={() => inputRef.current?.click()}
         >
           <Upload />
-          从 watchlist.json 文件导入
+          导入文件
         </Button>
         <input
           ref={inputRef}
