@@ -1,10 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import {
-  BarChart3,
-  Bot,
-  LineChart,
-  Settings,
-} from "lucide-react";
+import { BarChart3, Bot, Activity, LineChart, Settings } from "lucide-react";
 
 export interface NavItem {
   key: string;
@@ -16,6 +11,12 @@ export interface NavItem {
 
 /** Mirrors jjcode `layout.MENU` for mental mapping between Python and Next admin. */
 export const ADMIN_NAV: NavItem[] = [
+  {
+    key: "market",
+    label: "今日大盘",
+    path: "/market",
+    icon: Activity,
+  },
   {
     key: "stats",
     label: "收益统计",

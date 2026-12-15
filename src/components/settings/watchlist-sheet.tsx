@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { useSettingsDraftStore } from "@/stores/settings-draft-store";
+import { ids, labels } from "@/lib/market/model";
 import { useState } from "react";
 import { watchlistItemSchema } from "@/lib/portfolio/watchlist-schema";
 import type { WatchlistItem } from "@/types/portfolio";
@@ -24,7 +25,8 @@ export function WatchlistSheet({
 }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  const { drawerOpen, editing, originalCode, closeDrawer } = useSettingsDraftStore();
+  const { drawerOpen, editing, originalCode, closeDrawer } =
+    useSettingsDraftStore();
 
   if (!editing) return null;
 
@@ -39,20 +41,43 @@ export function WatchlistSheet({
   const handleSubmit = async () => {
     setError("");
     const parsed = watchlistItemSchema.safeParse(editing);
-    if (!parsed.success) { setError(parsed.error.issues[0]?.message || "请检查输入"); return; }
-    const nextItem = parsed.data;
-    if (items.some((item) => item.code === nextItem.code && item.code !== originalCode)) {
-      setError("该代码已经存在，请编辑已有持仓"); return;
+    if (!parsed.success) {
+      setError(parsed.error.issues[0]?.message || "请检查输入");
+      return;
     }
-    const next = originalCode ? items.map((item) => item.code === originalCode ? nextItem : item) : [...items, nextItem];
+    const nextItem = parsed.data;
+    if (
+      items.some(
+        (item) => item.code === nextItem.code && item.code !== originalCode,
+      )
+    ) {
+      setError("该代码已经存在，请编辑已有持仓");
+      return;
+    }
+    const next = originalCode
+      ? items.map((item) => (item.code === originalCode ? nextItem : item))
+      : [...items, nextItem];
     setPending(true);
-    try { await onSave(next); closeDrawer(); }
-    catch (e) { setError(e instanceof Error ? e.message : "保存失败，请重试"); }
-    finally { setPending(false); }
+    try {
+      await onSave(next);
+      closeDrawer();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "保存失败，请重试");
+    } finally {
+      setPending(false);
+    }
   };
 
   return (
-    <Sheet open={drawerOpen} onOpenChange={(o) => { if (!o && !pending) { setError(""); closeDrawer(); } }}>
+    <Sheet
+      open={drawerOpen}
+      onOpenChange={(o) => {
+        if (!o && !pending) {
+          setError("");
+          closeDrawer();
+        }
+      }}
+    >
       <SheetContent className="overflow-y-auto px-5 sm:max-w-md">
         <SheetHeader>
           <SheetTitle>{isBank ? "银行理财" : "基金"}自选</SheetTitle>
@@ -108,13 +133,62 @@ export function WatchlistSheet({
             </div>
           ) : null}
         </div>
-        {isBank ? <div className="grid gap-2"><Label htmlFor="maturity">到期日期（可选）</Label><Input id="maturity" type="date" value={editing.maturity_date || ""} onChange={(e) => update({ maturity_date: e.target.value || undefined })} /></div> : null}
-        {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
+        {isBank ? (
+          <div className="grid gap-2">
+            <Label htmlFor="maturity">到期日期（可选）</Label>
+            <Input
+              id="maturity"
+              type="date"
+              value={editing.maturity_date || ""}
+              onChange={(e) =>
+                update({ maturity_date: e.target.value || undefined })
+              }
+            />
+          </div>
+        ) : null}
+        {error ? (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        ) : null}
+        {!isBank && (
+          <div className="grid gap-2">
+            <Label htmlFor="benchmark">今日大盘 · 估算参考</Label>
+            <select
+              id="benchmark"
+              className="w-full rounded-lg border bg-white p-2 text-sm"
+              value={editing.benchmark ?? ""}
+              onChange={(e) =>
+                update({
+                  benchmark: (e.target.value ||
+                    undefined) as WatchlistItem["benchmark"],
+                })
+              }
+            >
+              <option value="">按基金名称自动匹配</option>
+              {ids.map((id) => (
+                <option key={id} value={id}>
+                  {labels[id]}
+                </option>
+              ))}
+              <option value="none">不按行情估算</option>
+            </select>
+          </div>
+        )}
         <SheetFooter>
-          <Button variant="outline" disabled={pending} onClick={() => { setError(""); closeDrawer(); }}>
+          <Button
+            variant="outline"
+            disabled={pending}
+            onClick={() => {
+              setError("");
+              closeDrawer();
+            }}
+          >
             取消
           </Button>
-          <Button disabled={pending} onClick={handleSubmit}>{pending ? "保存中…" : "保存"}</Button>
+          <Button disabled={pending} onClick={handleSubmit}>
+            {pending ? "保存中…" : "保存"}
+          </Button>
         </SheetFooter>
       </SheetContent>
     </Sheet>

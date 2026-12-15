@@ -1,6 +1,7 @@
 export type WatchlistKind = "fund" | "bank_wm";
 
 export interface WatchlistItem {
+  benchmark?: import("@/lib/market/model").Id | "none";
   code: string;
   name: string;
   shares: number;

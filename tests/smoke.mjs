@@ -11,6 +11,7 @@ async function call(path, { method = "GET", body, cookie, origin = base } = {}) 
 assert.equal((await call("/api/health")).response.status, 200);
 assert.equal((await call("/api/v1/watchlist")).response.status, 401);
 assert.equal((await call("/")).response.status, 307);
+assert.equal((await call("/api/v1/market")).response.status,401);
 const userA = { email: "smoke-a-" + suffix + "@example.com", password: "Test-password-9472", name: "测试甲" };
 const userB = { ...userA, email: "smoke-b-" + suffix + "@example.com", name: "测试乙" };
 const a = await call("/api/auth/register", { method: "POST", body: userA });
@@ -40,7 +41,7 @@ assert.equal((await call("/api/v1/watchlist", { method: "PUT", cookie: a.cookie,
 assert.equal((await call("/api/v1/watchlist", { method: "PUT", cookie: a.cookie, body: [], origin: "https://attacker.example" })).response.status, 403);
 assert.equal((await call("/api/auth/login", { method: "POST", body: { ...userA, password: "wrong-password" } })).response.status, 401);
 assert.equal((await call("/api/auth/login", { method: "POST", body: userA })).response.status, 200);
-for (const path of ["/", "/settings", "/analysis", "/assistant"]) assert.equal((await call(path, { cookie: a.cookie })).response.status, 200, path);
+for (const path of ["/", "/market", "/settings", "/analysis", "/assistant"]) assert.equal((await call(path, { cookie: a.cookie })).response.status, 200, path);
 assert.equal((await call("/api/auth/logout", { method: "POST", cookie: a.cookie })).response.status, 200);
 assert.equal((await call("/api/v1/watchlist", { cookie: a.cookie })).response.status, 401);
 console.log("PASS: registration, login, logout, session revocation, tenant storage/cache/snapshot isolation, CRUD validation, CSRF, and all main pages");
