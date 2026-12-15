@@ -46,7 +46,7 @@ function navCacheKey(userId: string, code: string, maxPages?: number): string {
 async function getNavForItem(
   userId: string,
   item: WatchlistItem,
-  maxPages?: number,
+  maxPages?: number,force=false,
 ): Promise<NavPoint[]> {
   if (isManualNav(item)) return [];
   const key = navCacheKey(userId, item.code, maxPages);
@@ -56,7 +56,7 @@ async function getNavForItem(
   const fullHit = memoryGet<NavPoint[]>(fullKey);
   if (fullHit?.length && maxPages != null) return fullHit;
 
-  const cached = await readFundNavCache(item.code);
+  const cached = force?undefined:await readFundNavCache(item.code);
   if (cached?.length) {
     memorySet(key, cached, CACHE_TTL_MS);
     if (maxPages == null) memorySet(fullKey, cached, CACHE_TTL_MS);
@@ -75,7 +75,7 @@ async function getNavForItem(
   if (points.length > 0) {
     memorySet(key, points, CACHE_TTL_MS);
     if (maxPages == null) memorySet(fullKey, points, CACHE_TTL_MS);
-    void writeFundNavCache(item.code, points);
+    await writeFundNavCache(item.code, points);
   }
   return points;
 }
@@ -109,18 +109,19 @@ export async function loadPortfolio(options?: {
   const navMap: Record<string, NavPoint[]> = {};
   const errors: string[] = [];
 
-  const fundItems = items.filter((i) => !isManualNav(i));
+  const fundItems = items.filter((i) => i.shares>0&&!isManualNav(i));
   const { fundConcurrency } = navFetchLimits();
   await mapPool(fundItems, fundConcurrency, async (item) => {
     const code = normalizeCode(item.code);
     try {
-      navMap[code] = await getNavForItem(userId, item, options?.navMaxPages);
+      navMap[code] = await getNavForItem(userId, item, options?.navMaxPages,options?.force);
     } catch (e) {
       errors.push(`${code}: ${navErrorMessage(e)}`);
       navMap[code] = [];
     }
   });
 
+  for(const item of items.filter(i=>!i.shares&&!isManualNav(i))) navMap[item.code]=await readFundNavCache(item.code,true)??[];
   const rows = items.map((item) => {
     const code = normalizeCode(item.code);
     const nav = isManualNav(item) ? [] : (navMap[code] ?? []);

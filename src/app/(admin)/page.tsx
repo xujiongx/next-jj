@@ -1,5 +1,6 @@
 "use client";
 
+import {LedgerPanel} from "@/components/portfolio/ledger-panel";
 import { StatCard } from "@/components/admin/stat-card";
 import { PnlText } from "@/components/admin/pnl-text";
 import { PositionsTable } from "@/components/portfolio/positions-table";
@@ -101,7 +102,7 @@ export default function StatsPage() {
             浮动盈亏{" "}
             <PnlText value={data.totals.浮动盈亏} />
             <span className="mx-2 text-muted-foreground">·</span>
-            估算日盈亏 <PnlText value={data.totals.估算日盈亏} />
+            最新净值日估算（{data.rows.filter(r=>r.份额>0&&r.估算日盈亏!=null).length}/{data.rows.filter(r=>r.份额>0).length}） <PnlText value={data.totals.估算日盈亏} />
           </p>
         </CardContent>
       </Card>
@@ -125,6 +126,7 @@ export default function StatsPage() {
         />
       </div>
 
+      <LedgerPanel snap={data}/>
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">基金持仓</h2>
         <PositionsTable rows={data.fundRows} title="基金" />
@@ -136,7 +138,7 @@ export default function StatsPage() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold">走势（归一化）</h2>
+        <h2 className="text-lg font-semibold">基金净值对比（起点 100）</h2>
         <div className="flex flex-wrap gap-2">
           {data.items
             .filter((i) => i.kind !== "bank_wm")

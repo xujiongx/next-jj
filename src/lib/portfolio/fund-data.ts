@@ -61,14 +61,14 @@ export function buildPositionRow(
   const shares = item.shares;
   const cost = shares * item.cost_nav;
   const marketValue =
-    latestNavVal != null ? shares * latestNavVal : null;
+    shares===0?0: latestNavVal != null ? shares * latestNavVal : null;
   const pnl =
     marketValue != null ? marketValue - cost : null;
   const returnPct =
     marketValue != null && cost > 0
       ? Number((((marketValue - cost) / cost) * 100).toFixed(2))
       : null;
-  const dailyPct = isManualNav(item) ? 0 : (latest?.dailyReturnPct ?? null);
+  const dailyPct = isManualNav(item) ? null : (latest?.dailyReturnPct ?? null);
   const estDailyPnl =
     marketValue != null && dailyPct != null
       ? dailyPct > -100 ? Number(((marketValue * dailyPct) / (100 + dailyPct)).toFixed(2)) : null
@@ -81,6 +81,7 @@ export function buildPositionRow(
     份额: shares,
     成本净值: item.cost_nav,
     最新净值: latestNavVal,
+    净值日期:latest?.date??item.nav_updated_at??null,
     市值: marketValue != null ? Number(marketValue.toFixed(2)) : null,
     浮动盈亏: pnl != null ? Number(pnl.toFixed(2)) : null,
     收益率: returnPct,
@@ -118,7 +119,7 @@ export function portfolioTotals(rows: PositionRow[]): PortfolioTotals {
     总成本: hasCost ? Number(cost.toFixed(2)) : null,
     浮动盈亏: pnl != null ? Number(pnl.toFixed(2)) : null,
     收益率: returnPct,
-    估算日盈亏: complete ? Number(estDaily.toFixed(2)) : null,
+    估算日盈亏: complete && rows.some(r=>r.份额>0&&r.估算日盈亏!=null)&&rows.every(r=>!r.份额||r.估算日盈亏!=null) ? Number(estDaily.toFixed(2)) : null,
   };
 }
 

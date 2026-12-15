@@ -17,6 +17,7 @@ const defaults: AnalysisConfig = {
 const schema = z.object({
   target_allocation: z.object({ 基金: z.number().min(0).max(100), 银行理财: z.number().min(0).max(100) }).refine((v) => Math.abs(v.基金 + v.银行理财 - 100) < 0.001, "目标配比合计应为 100%"),
   alerts: z.object({
+    paused:z.boolean().optional(),
     drop_pct: z.number().positive().max(100),
     drop_lookback: z.enum(["近1月", "近3月", "近1年"]),
     maturity_days: z.number().int().min(0).max(365),

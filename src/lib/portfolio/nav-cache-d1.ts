@@ -5,7 +5,7 @@ import { normalizeCode } from "./fund-data";
 const TTL_MS = 6 * 60 * 60 * 1000;
 
 export async function readFundNavCache(
-  code: string,
+  code: string,allowExpired=false,
 ): Promise<NavPoint[] | undefined> {
   try {
     const fundCode = normalizeCode(code);
@@ -16,7 +16,7 @@ export async function readFundNavCache(
       .bind(fundCode)
       .first<{ points_json: string; updated_at: number }>();
     if (!row) return undefined;
-    if (Date.now() - row.updated_at > TTL_MS) return undefined;
+    if (!allowExpired && Date.now() - row.updated_at > TTL_MS) return undefined;
     const parsed = JSON.parse(row.points_json) as NavPoint[];
     return Array.isArray(parsed) && parsed.length ? parsed : undefined;
   } catch {
@@ -31,6 +31,8 @@ export async function writeFundNavCache(
   if (!points.length) return;
   try {
     const fundCode = normalizeCode(code);
+    const previous=await readFundNavCache(code,true)??[];
+    const merged=Array.from(new Map([...previous,...points].map(p=>[p.date,p])).values()).sort((a,b)=>a.date.localeCompare(b.date)).slice(-1000);
     await database()
       .prepare(
         `INSERT INTO fund_nav_cache (fund_code, points_json, updated_at)
@@ -39,7 +41,7 @@ export async function writeFundNavCache(
            points_json = excluded.points_json,
            updated_at = excluded.updated_at`,
       )
-      .bind(fundCode, JSON.stringify(points), Date.now())
+      .bind(fundCode, JSON.stringify(merged), Date.now())
       .run();
   } catch {
     /* D1 unavailable in some dev setups */

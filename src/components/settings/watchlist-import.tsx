@@ -19,14 +19,14 @@ export function WatchlistImport({
     const res = await fetch("/seed/watchlist.json");
     if (!res.ok) throw new Error("无法读取示例持仓");
     const data = (await res.json()) as WatchlistItem[];
-    await onImport(data);
+    if(window.confirm('预览 '+data.length+' 项持仓（仅覆盖持仓，不导入交易记录）\n'+data.slice(0,8).map(i=>i.code+' '+i.name+' · '+i.shares+' 份').join('\n')+'\n确认替换？'))await onImport(data);
   };
 
   const importFile = async (file: File) => {
     const text = await file.text();
-    const data = JSON.parse(text) as WatchlistItem[];
+    const parsed=JSON.parse(text);const data:WatchlistItem[]=Array.isArray(parsed)?parsed:parsed.items;
     if (!Array.isArray(data)) throw new Error("JSON 必须是数组");
-    await onImport(data);
+    if(window.confirm('预览 '+data.length+' 项持仓（仅覆盖持仓，不导入交易记录）\n'+data.slice(0,8).map(i=>i.code+' '+i.name+' · '+i.shares+' 份').join('\n')+'\n确认替换？'))await onImport(data);
   };
 
   return (

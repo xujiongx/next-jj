@@ -1,6 +1,7 @@
 export interface AnalysisConfig {
   target_allocation: Record<string, number>;
   alerts: {
+    paused?:boolean;
     drop_pct: number;
     drop_lookback: string;
     maturity_days: number;

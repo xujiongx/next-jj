@@ -8,6 +8,7 @@ import {
 } from "./responses-client";
 
 export const PRESET_PROMPTS = [
+ {key:'monthly',label:'解释本月盈亏',text:'请按本月账本解释盈亏和主要贡献项，列出起止日和数据缺口，附上[收益明细](/#ledger)。'},
   {
     key: "full",
     label: "全面诊断",

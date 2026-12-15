@@ -1,3 +1,5 @@
+import {database} from "@/lib/storage/database";
+import {requireUser} from "@/lib/auth/session";
 import { readJson, updateJson } from "@/lib/storage/json-store";
 import type { NavPoint, WatchlistItem } from "@/types/portfolio";
 import { isManualNav, normalizeCode } from "./fund-data";
@@ -20,7 +22,10 @@ function toFloat(v: unknown): number {
 
 export async function loadAssetSnapshots(): Promise<AssetSnapshotRow[]> {
   const rows = await readJson<AssetSnapshotRow[]>("asset_snapshots.json", []);
-  return rows
+  const closed=await database().prepare("SELECT content FROM closing_values WHERE user_id=? AND content!='null'").bind((await requireUser()).id).all<{content:string}>();
+  const combined=new Map(rows.map(s=>[s.date,s]));
+  for(const row of closed.results){const s=JSON.parse(row.content) as AssetSnapshotRow;if(combined.get(s.date)?.source!=='live')combined.set(s.date,s)}
+  return [...combined.values()]
     .filter((r) => r?.date)
     .map((r) => ({
       date: r.date,
@@ -78,6 +83,7 @@ export async function backfillAssetSnapshots(
   for (const item of items) {
     const code = normalizeCode(item.code);
     const shares = toFloat(item.shares);
+    if(!shares)continue;
     const costNav = toFloat(item.cost_nav);
     totalCost += shares * costNav;
 
@@ -167,6 +173,7 @@ export function latestChangeSummary(rows: AssetSnapshotRow[]) {
       : null;
   return {
     latest_date: latest.date,
+    previous_date: prev?.date??null,
     daily_change: dailyChange,
     daily_change_pct: dailyChangePct,
   };
@@ -186,8 +193,9 @@ export function dailySnapshotRows(rows: AssetSnapshotRow[], limit = 30) {
       return {
         日期: row.date,
         总资产: row.total_market,
-        日涨跌: dailyChange,
-        "日涨跌%": dailyChangePct,
+        上次日期:prev?.date??null,
+        较上次记录: dailyChange,
+        "较上次记录%": dailyChangePct,
         基金市值: row.fund_market,
         理财市值: row.bank_market,
       };

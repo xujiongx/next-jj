@@ -10,6 +10,10 @@ import {
   loadAssetSnapshots,
 } from "@/lib/portfolio/asset-snapshot-service";
 import { getPortfolioForContext } from "@/lib/portfolio/load-portfolio";
+import {readBook} from '@/lib/portfolio/book-store';
+import {report} from '@/lib/portfolio/ledger';
+import {day} from '@/lib/market/model';
+import {requireUser} from '@/lib/auth/session';
 import { readJson } from "@/lib/storage/json-store";
 import type { AnalysisConfig } from "@/types/config";
 import type { PortfolioSnapshot, PositionRow } from "@/types/portfolio";
@@ -57,7 +61,9 @@ export async function buildPortfolioContext(
 ): Promise<Record<string, unknown>> {
   const portfolio = snap ?? (await getPortfolioForContext());
   const cfg = await readJson<AnalysisConfig>("analysis_config.json", defaultAnalysis);
-  const snapshots = await loadAssetSnapshots();
+  const snapshots = (await loadAssetSnapshots()).filter(s=>s.source==='live');
+ const today=day(Date.now());
+ const monthly=report((await readBook((await requireUser()).id)).events,portfolio.navMap??{},today.slice(0,7)+'-01',today);
   const targets = cfg.target_allocation;
 
   const gap = allocationGap(portfolio, targets).map((g) => ({
@@ -103,14 +109,15 @@ export async function buildPortfolioContext(
       标题: a.title,
       说明: a.detail,
     })),
-    总资产快照摘要: latestChangeSummary(snapshots),
+    本月收益:monthly.total?{...monthly.total,rows:undefined,parts:monthly.total.parts.slice(0,10)}:monthly.error,
+    较上次记录市值变化非收益: latestChangeSummary(snapshots),
     近30日快照: dailySnapshotRows(snapshots, 30).slice(0, 10),
     历史择时线索_近1年: navOpportunityHints(
       portfolio.fundRows,
       portfolio.navMap ?? {},
     ).slice(0, 8),
     数据说明: [
-      "持仓份额与成本来自 watchlist.json，无完整买卖流水",
+      "本月盈亏以账本为准；缺少净值、期初或存在调整时请说明缺口，禁止推测历史交易。",
       "基金净值为东方财富历史单位净值",
       "银行理财为手动净值，历史波动按近似处理",
       "历史择时线索由净值局部高低点启发式计算，仅供复盘",

@@ -1,5 +1,6 @@
 "use client";
 
+import {AnalysisOptions} from "@/components/settings/analysis-options";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -44,7 +45,7 @@ export default function SettingsPage() {
   const [selected, select] = useState<Selection | null>(null);
   const refresh = async () => {
     await Promise.all(
-      ["watchlist", "portfolio", "analysis-summary", "asset-snapshots"].map(
+      ["ledger","watchlist", "portfolio", "analysis-summary", "asset-snapshots"].map(
         (key) => qc.invalidateQueries({ queryKey: [key] }),
       ),
     );
@@ -86,7 +87,7 @@ export default function SettingsPage() {
   const remove = async (code: string) => {
     if (
       save.isPending ||
-      !window.confirm("确定删除这条持仓吗？此操作会移除该持仓记录。")
+      !window.confirm("删除后将移除当前持仓，原始交易仍保留。已核对的账本可能需要重新确认期初。继续吗？")
     )
       return;
     const next = items.filter((i) => i.code !== code);
@@ -114,6 +115,7 @@ export default function SettingsPage() {
         </p>
       </div>
 
+      <AnalysisOptions/>
       <WatchlistImport
         disabled={save.isPending || isLoading}
         onImport={async (next) => {

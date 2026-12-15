@@ -32,7 +32,7 @@ interface AnalysisSummary {
     名称: string;
     代码: string;
     浮动盈亏: number;
-    贡献度: number;
+    贡献度: number|null;
   }[];
   alerts: { level: "warn" | "info"; title: string; detail: string }[];
 }
@@ -65,7 +65,7 @@ export default function AnalysisPage() {
       qc.invalidateQueries({ queryKey: ["asset-snapshots"] });
       toast.success(`已补 ${res.days} 天快照（${res.from} ~ ${res.to}）`);
     },
-    onError: () => toast.error("补历史快照失败，请先刷新净值"),
+    onError: () => toast.error("需要自动更新的基金历史净值，手工资产无法单独模拟"),
   });
 
   if (isLoading) {
@@ -89,7 +89,7 @@ export default function AnalysisPage() {
           onClick={() => backfill.mutate()}
         >
           <History className={backfill.isPending ? "animate-spin" : ""} />
-          补近一年历史快照
+          按当前持仓模拟近一年
         </Button>
       </div>
 
@@ -146,7 +146,7 @@ export default function AnalysisPage() {
 
       <Card className="rounded-2xl border-[var(--admin-line)]">
         <CardHeader>
-          <CardTitle>目标配比偏离</CardTitle>
+          <CardTitle>目标配比偏离</CardTitle>{!data.gap.length&&<p>估值不全或无持仓，暂停配比建议。</p>}
         </CardHeader>
         <CardContent className="overflow-x-auto">
           <Table className="mobile-records">
@@ -191,7 +191,7 @@ export default function AnalysisPage() {
               >
                 <span className="truncate">{c.名称}</span>
                 <span className="tabular-nums">
-                  <PnlText value={c.浮动盈亏} /> · {c.贡献度}%
+                  <PnlText value={c.浮动盈亏} /> {c.贡献度!=null&&<> · {c.贡献度}%</>}
                 </span>
               </div>
             ))}
@@ -231,7 +231,7 @@ function LabelBlock() {
     <div>
       <h1 className="text-2xl font-semibold tracking-tight">分析与提醒</h1>
       <p className="text-sm text-muted-foreground">
-        目标配比、贡献度与阈值提醒（配置见系统设置 / analysis_config）
+        目标配比、贡献度与阈值提醒（配置见系统设置）
       </p>
     </div>
   );

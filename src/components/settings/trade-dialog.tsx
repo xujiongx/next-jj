@@ -203,7 +203,7 @@ export function TradeDialog({
               )}
             </div>
             <p className="text-xs text-muted-foreground">
-              仅记录已成交的买卖，按录入顺序更新当前持仓，不会下单或回算历史快照。
+              仅记录已成交买卖。核对期初后按确认日重算，补录时最终余额以重算为准。
             </p>
             <Button
               type="submit"

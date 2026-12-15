@@ -41,12 +41,12 @@ export function PortfolioTrendChart({
     const dates = [...dateSet].sort();
 
     return dates.map((date) => {
-      const row: Record<string, string | number> = { date: date.slice(5) };
+      const row: Record<string, string | number|null> = { date };
       for (const s of series) {
         const base = s.points[0]?.nav ?? 1;
         const point = s.points.find((p) => p.date === date);
-        const nav = point?.nav ?? base;
-        row[s.item.code] = Number(((nav / base) * 100).toFixed(2));
+        const nav = point?.nav;
+        row[s.item.code] = nav==null?null:Number(((nav / base) * 100).toFixed(2));
       }
       return row;
     });
@@ -64,6 +64,7 @@ export function PortfolioTrendChart({
 
   return (
     <div className="h-[320px] w-full">
+      <p className="text-xs text-muted-foreground">{data[0].date} 至 {data.at(-1)?.date} · 按可用净值展示，缺值处断开</p>
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#e5e5ea" />
