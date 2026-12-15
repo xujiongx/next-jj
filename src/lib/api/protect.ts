@@ -11,7 +11,7 @@ export function protect<T extends unknown[]>(handler:(request:Request,...args:T)
     if(!auth){
       const user=await currentUser();
       if(!user) return fail("登录已过期，请重新登录",401);
-      const ai=url.pathname.includes("/assistant/");
+      const ai=url.pathname.endsWith("/assistant/ask");
       if(write && !await rateLimit((ai?"ai:":"write:")+user.id,ai?10:60,60000)) return fail("操作太频繁，请稍后重试",429);
     }
     const result=await handler(request,...args);

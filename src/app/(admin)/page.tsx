@@ -11,6 +11,7 @@ import { usePortfolio, useRefreshPortfolio } from "@/hooks/use-portfolio";
 import Link from "next/link";
 import { RefreshCw } from "lucide-react";
 import { useMemo, useState } from "react";
+import { summarizePortfolioErrors } from "@/lib/portfolio/format-portfolio-errors";
 import { toast } from "sonner";
 
 export default function StatsPage() {
@@ -23,6 +24,10 @@ export default function StatsPage() {
   const [selectedCodes, setSelectedCodes] = useState<string[]>([]);
 
   const chartCodes = selectedCodes.length > 0 ? selectedCodes : fundCodes;
+  const navErrors = useMemo(
+    () => (data ? summarizePortfolioErrors(data.errors) : null),
+    [data],
+  );
 
   if (isLoading) {
     return (
@@ -68,7 +73,22 @@ export default function StatsPage() {
       </div>
 
       {data.items.length === 0 ? <div className="rounded-2xl border border-dashed bg-white p-8 text-center"><h2 className="text-lg font-semibold">从第一笔持仓开始</h2><p className="my-3 text-sm text-muted-foreground">添加基金或银行理财后，即可查看资产汇总和收益走势。</p><Link href="/settings" className="inline-flex rounded-lg bg-slate-900 px-4 py-2 text-sm text-white">添加我的持仓</Link></div> : null}
-      {data.errors.length ? <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">部分净值暂时无法获取，总资产和收益暂不汇总。请稍后刷新。<p className="mt-1">{data.errors.join("；")}</p></div> : null}
+      {navErrors ? (
+        <div
+          role="alert"
+          className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"
+        >
+          <p className="font-medium">
+            部分净值暂时无法获取（{navErrors.count} 只基金），总资产和收益暂不汇总。
+          </p>
+          <p className="mt-2 text-amber-800">{navErrors.message}</p>
+          {navErrors.codes.length ? (
+            <p className="mt-2 text-xs text-amber-700">
+              涉及代码：{navErrors.codes.join("、")}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
       <Card className="rounded-2xl border-[var(--admin-line)] bg-[var(--admin-card)]">
         <CardHeader>
           <CardTitle className="text-base text-[var(--admin-muted)]">总资产</CardTitle>
@@ -152,9 +172,6 @@ export default function StatsPage() {
         </Card>
       </section>
 
-      {data.errors.length > 0 ? (
-        <p className="text-xs text-amber-600">{data.errors.join("；")}</p>
-      ) : null}
     </div>
   );
 }

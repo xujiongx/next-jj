@@ -16,8 +16,18 @@ import {
   FUND_LABEL,
   BANK_LABEL,
 } from "./fund-data";
+import { navFetchLimits, effectiveNavMaxPages } from "@/lib/runtime/worker-env";
+import { readFundNavCache, writeFundNavCache } from "./nav-cache-d1";
 import { fetchNavHistory } from "./nav-fetcher";
 import { periodReturn } from "./period";
+
+function navErrorMessage(e: unknown): string {
+  const raw = e instanceof Error ? e.message : String(e);
+  if (raw.includes("Too many subrequests")) {
+    return "Too many subrequests";
+  }
+  return raw.length > 200 ? `${raw.slice(0, 197)}…` : raw;
+}
 
 
 
@@ -46,14 +56,26 @@ async function getNavForItem(
   const fullHit = memoryGet<NavPoint[]>(fullKey);
   if (fullHit?.length && maxPages != null) return fullHit;
 
+  const cached = await readFundNavCache(item.code);
+  if (cached?.length) {
+    memorySet(key, cached, CACHE_TTL_MS);
+    if (maxPages == null) memorySet(fullKey, cached, CACHE_TTL_MS);
+    return cached;
+  }
+
+  const { pageConcurrency } = navFetchLimits();
+  const cappedPages = effectiveNavMaxPages(maxPages);
   const points = await fetchNavHistory(
     item.code,
     { cost_nav: item.cost_nav, fixed_nav: item.fixed_nav },
-    maxPages != null ? { maxPages } : undefined,
+    cappedPages != null || pageConcurrency !== 4
+      ? { maxPages: cappedPages, pageConcurrency }
+      : undefined,
   );
   if (points.length > 0) {
     memorySet(key, points, CACHE_TTL_MS);
     if (maxPages == null) memorySet(fullKey, points, CACHE_TTL_MS);
+    void writeFundNavCache(item.code, points);
   }
   return points;
 }
@@ -88,12 +110,13 @@ export async function loadPortfolio(options?: {
   const errors: string[] = [];
 
   const fundItems = items.filter((i) => !isManualNav(i));
-  await mapPool(fundItems, 4, async (item) => {
+  const { fundConcurrency } = navFetchLimits();
+  await mapPool(fundItems, fundConcurrency, async (item) => {
     const code = normalizeCode(item.code);
     try {
       navMap[code] = await getNavForItem(userId, item, options?.navMaxPages);
     } catch (e) {
-      errors.push(`${code}: ${e instanceof Error ? e.message : String(e)}`);
+      errors.push(`${code}: ${navErrorMessage(e)}`);
       navMap[code] = [];
     }
   });

@@ -12,6 +12,8 @@ export async function askAssistantStream(
     message: string;
     model?: string;
     provider?: string;
+    chatId?: string | null;
+    version?: number;
     history?: { role: "user" | "assistant"; content: string }[];
   },
   handlers: {
@@ -23,16 +25,17 @@ export async function askAssistantStream(
 ): Promise<AssistantStreamDone> {
   const res = await fetch("/api/v1/assistant/ask", {
     method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "text/event-stream",
+    },
     body: JSON.stringify({ ...body, stream: true }),
   });
 
   if (!res.ok || !res.body) {
     const err = await res.json().catch(() => null);
     const msg =
-      err && err.ok === false
-        ? err.error.message
-        : `HTTP ${res.status}`;
+      err && err.ok === false ? err.error.message : `HTTP ${res.status}`;
     handlers.onError?.(msg);
     throw new Error(msg);
   }

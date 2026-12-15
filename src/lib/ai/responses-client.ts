@@ -216,7 +216,7 @@ async function callResponsesOnce(
         Authorization: `Bearer ${options.apiKey}`,
         "Content-Type": "application/json",
         Accept: "text/event-stream",
-        "User-Agent": options.userAgent || "opencode/1.0",
+        "User-Agent": options.userAgent || "opencode/2.5.0",
       },
       body: JSON.stringify(body),
       signal: controller.signal,

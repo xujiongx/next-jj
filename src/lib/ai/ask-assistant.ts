@@ -1,4 +1,5 @@
 import { buildPortfolioContext } from "./build-portfolio-context";
+import { resolveOutboundUserAgent } from "./outbound-user-agent";
 import { loadAiConfig, resolveProvider } from "./load-ai-config";
 import {
   callResponsesWithRetry,
@@ -60,7 +61,10 @@ export async function askAssistant(
   const onStatus =
     typeof callbacks === "function" ? undefined : callbacks?.onStatus;
   const cfg = await loadAiConfig();
-  const provider = resolveProvider(cfg);
+  const provider = resolveProvider(cfg, {
+    providerId: input.providerId,
+    model: input.model,
+  });
   if (!provider.api_key) throw new Error("本站暂未启用 AI 助手");
   let context: Record<string, unknown> | null = null;
   let contextBlock = "";
@@ -93,7 +97,10 @@ export async function askAssistant(
   const streamOpts = {
     baseUrl: provider.base_url,
     apiKey: provider.api_key,
-    userAgent: provider.user_agent || cfg.user_agent,
+    userAgent: resolveOutboundUserAgent(
+      provider.model,
+      provider.user_agent || cfg.user_agent,
+    ),
     model: provider.model,
     messages,
     timeoutSec: provider.timeout_sec,

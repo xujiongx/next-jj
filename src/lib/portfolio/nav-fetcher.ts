@@ -1,4 +1,5 @@
 import type { NavPoint } from "@/types/portfolio";
+import { effectiveNavMaxPages } from "@/lib/runtime/worker-env";
 import { normalizeCode } from "./fund-data";
 
 const EASTMONEY_REFERER = "https://fundf10.eastmoney.com/";
@@ -76,15 +77,21 @@ async function fetchEastMoneyPage(
 /** Full history oldest → newest (aligned with jjcode / akshare sort). */
 export async function fetchEastMoneyNavHistory(
   code: string,
-  options?: { maxPages?: number },
+  options?: { maxPages?: number; pageConcurrency?: number },
 ): Promise<NavPoint[]> {
-  const cap = options?.maxPages ?? MAX_PAGES;
+  const cap = effectiveNavMaxPages(options?.maxPages) ?? MAX_PAGES;
+  const pageConcurrency = Math.max(1, options?.pageConcurrency ?? 4);
   const first = await fetchEastMoneyPage(code, 1);
   const pageCount = Math.max(1, Math.ceil(first.total / PAGE_SIZE));
   const pages = Math.min(cap, pageCount);
   const all = [...first.rows];
-  for (let start = 2; start <= pages; start += 4) {
-    const batch = await Promise.all(Array.from({ length: Math.min(4, pages - start + 1) }, (_, i) => fetchEastMoneyPage(code, start + i)));
+  for (let start = 2; start <= pages; start += pageConcurrency) {
+    const count = Math.min(pageConcurrency, pages - start + 1);
+    const indices = Array.from({ length: count }, (_, i) => start + i);
+    const batch =
+      pageConcurrency === 1
+        ? [await fetchEastMoneyPage(code, indices[0]!)]
+        : await Promise.all(indices.map((p) => fetchEastMoneyPage(code, p)));
     for (const { rows } of batch) all.push(...rows);
   }
   if (!all.length) throw new Error("未获取到有效净值，请检查基金代码或稍后重试");
@@ -112,7 +119,7 @@ async function fetchSidecarNav(code: string): Promise<NavPoint[]> {
 export async function fetchNavHistory(
   code: string,
   demoSeed?: { cost_nav: number; fixed_nav?: number },
-  options?: { maxPages?: number },
+  options?: { maxPages?: number; pageConcurrency?: number },
 ): Promise<NavPoint[]> {
   const source = navSource();
   if (source === "demo") {
@@ -130,5 +137,8 @@ export async function fetchNavHistory(
     if (!points.length || points.some((p) => !/^\d{4}-\d{2}-\d{2}$/.test(p.date) || !Number.isFinite(p.nav) || p.nav <= 0)) throw new Error("净值服务返回无效数据");
     return points.sort((a, b) => a.date.localeCompare(b.date));
   }
-  return fetchEastMoneyNavHistory(code, options);
+  return fetchEastMoneyNavHistory(code, {
+    maxPages: options?.maxPages,
+    pageConcurrency: options?.pageConcurrency,
+  });
 }

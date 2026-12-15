@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 const base = process.env.TEST_URL || "http://localhost:6699";
 if (!["localhost", "127.0.0.1"].includes(new URL(base).hostname)) throw new Error("仅限本地测试");
 const suffix = Date.now();
-async function call(path, { method = "GET", body, cookie, origin = base } = {}) {
-  const response = await fetch(base + path, { method, redirect: "manual", headers: { ...(cookie ? { cookie } : {}), ...(method !== "GET" ? { origin, "content-type": "application/json" } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
+async function call(path, { method = "GET", body, cookie, version=0, origin = base } = {}) {
+  const response = await fetch(base + path, { method, redirect: "manual", headers: { "x-watchlist-version": String(version), ...(cookie ? { cookie } : {}), ...(method !== "GET" ? { origin, "content-type": "application/json" } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
   const text = await response.text();
   let json; try { json = JSON.parse(text); } catch { json = null; }
   return { response, json, cookie: response.headers.get("set-cookie")?.split(";")[0], text };
@@ -31,8 +31,23 @@ const settings = (await call("/api/v1/analysis/config",{cookie:a.cookie})).json.
 settings.target_allocation={基金:65,银行理财:35};
 assert.equal((await call("/api/v1/analysis/config",{method:"PUT",body:settings,cookie:a.cookie})).response.status,200);
 assert.equal((await call("/api/v1/analysis/config",{cookie:b.cookie})).json.data.target_allocation.基金,75);
-assert.equal((await call("/api/v1/watchlist",{method:"PUT",body:holdings.slice(1),cookie:a.cookie})).response.status,200);
+assert.equal((await call("/api/v1/watchlist",{method:"PUT",version:1,body:holdings.slice(1),cookie:a.cookie})).response.status,200);
 assert.equal((await call("/api/v1/portfolio",{cookie:a.cookie})).json.data.totals.总市值,1020);
+const order={code:'BANK-A',version:2,side:'buy',unit:'amount',value:201,fee:1,nav:2,date:'2025-01-01'};
+const record=(body)=>call('/api/v1/watchlist',{method:'POST',cookie:a.cookie,body});
+const details=async cookie=>(await call('/api/v1/watchlist?details=1',{cookie})).json.data;
+assert.deepEqual((await Promise.all([record(order),record(order)])).map(r=>r.response.status).sort(),[200,409]);
+const bought=await details(a.cookie);
+assert.equal(bought.items[0].shares,1100);
+assert.equal(bought.items[0].cost_nav,1.0918181818);
+assert.equal(bought.recent.length,1);
+assert.equal((await call('/api/v1/watchlist',{method:'PUT',version:2,cookie:a.cookie,body:holdings})).response.status,409);
+const sell={...order,version:3,side:'sell',unit:'shares'};
+assert.equal((await record({...sell,value:1101})).response.status,400);
+assert.equal((await record({...sell,value:100})).json.data.profit,89.82);
+assert.equal((await record({...sell,version:4,value:1000})).json.data.balance,0);
+assert.equal((await details(a.cookie)).recent.length,3);
+assert.deepEqual((await details(b.cookie)).recent,[]);
 const portfolioB = await call("/api/v1/portfolio", { cookie: b.cookie });
 assert.equal(portfolioB.json.data.items.length, 0);
 assert.equal((await call("/api/v1/snapshots", { cookie: b.cookie })).json.data.length, 0);

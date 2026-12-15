@@ -1,9 +1,13 @@
+import { getChat, saveTurn } from "@/lib/ai/chats";
+import { requireUser } from "@/lib/auth/session";
 import { protect } from "@/lib/api/protect";
 import { z } from "zod";
 import { jsonError } from "@/lib/api/handler";
 
 const bodySchema = z.object({
-  message: z.string().min(1).max(8000),
+  chatId: z.uuid().nullable().optional(),
+  version: z.int().nonnegative().optional(),
+  message: z.string().trim().min(1).max(8000),
   model: z.string().optional(),
   provider: z.string().optional(),
   stream: z.boolean().optional(),
@@ -13,7 +17,8 @@ const bodySchema = z.object({
         role: z.enum(["user", "assistant"]),
         content: z.string().max(8000),
       }),
-    ).max(12)
+    )
+    .max(12)
     .optional(),
 });
 
@@ -26,10 +31,23 @@ async function handlePOST(request: Request) {
   }
   const parsed = bodySchema.safeParse(body);
   if (!parsed.success) {
-    return jsonError("VALIDATION_ERROR", "消息格式错误", 400, parsed.error.flatten());
+    return jsonError(
+      "VALIDATION_ERROR",
+      "消息格式错误",
+      400,
+      parsed.error.flatten(),
+    );
   }
 
-  const { message, model, provider, stream, history } = parsed.data;
+  const { message, model, provider, stream, chatId, version } = parsed.data;
+  const user = (await requireUser()).id;
+  const previous = chatId ? await getChat(user, chatId) : null;
+  if (chatId && !previous)
+    return jsonError("NOT_FOUND", "对话已删除，请重新加载", 404);
+  if (previous && previous.version !== version)
+    return jsonError("VALIDATION_ERROR", "对话已更新，请重新加载", 409);
+  const history =
+    chatId === undefined ? parsed.data.history : previous?.messages;
   const { askAssistant } = await import("@/lib/ai/ask-assistant");
 
   try {
@@ -40,7 +58,9 @@ async function handlePOST(request: Request) {
         async start(controller) {
           const send = (event: string, data: unknown) => {
             controller.enqueue(
-              encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`),
+              encoder.encode(
+                `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`,
+              ),
             );
           };
           send("status", { phase: "started", detail: "请求已到达服务端" });
@@ -54,10 +74,11 @@ async function handlePOST(request: Request) {
               },
               {
                 onDelta: (delta) => send("delta", { delta }),
-                onStatus: (phase, detail) =>
-                  send("status", { phase, detail }),
+                onStatus: (phase, detail) => send("status", { phase, detail }),
               },
             );
+            if (chatId !== undefined)
+              await saveTurn(user, previous, message, result);
             send("done", result);
             controller.close();
           } catch (e) {
@@ -86,6 +107,7 @@ async function handlePOST(request: Request) {
     });
 
     const { jsonOk } = await import("@/lib/api/handler");
+    if (chatId !== undefined) await saveTurn(user, previous, message, result);
     return jsonOk(result);
   } catch (e) {
     return jsonError(
